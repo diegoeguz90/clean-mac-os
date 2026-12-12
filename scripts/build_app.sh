@@ -26,19 +26,22 @@ done
 iconutil -c icns "$ICONSET_DIR" -o "$ICNS_OUT"
 rm -rf "$ICONSET_DIR" "$ICON_PNG"
 
-echo "==> 2. Compilando CleanMacApp en modo release (arm64)..."
+echo "==> 2. Compilando CleanMacApp y cleanmac CLI en modo release (arm64)..."
 cd "$ROOT_DIR"
 swift build -c release
-BIN_PATH="$(swift build -c release --show-bin-path)/CleanMacApp"
+RELEASE_BIN_DIR="$(swift build -c release --show-bin-path)"
+BIN_PATH="$RELEASE_BIN_DIR/CleanMacApp"
+CLI_BIN_PATH="$RELEASE_BIN_DIR/cleanmac"
 
 echo "==> 3. Ensamblando $APP_NAME..."
 rm -rf "$APP_BUNDLE"
 mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
 cp "$BIN_PATH" "$APP_BUNDLE/Contents/MacOS/CleanMacApp"
+cp "$CLI_BIN_PATH" "$APP_BUNDLE/Contents/MacOS/cleanmac"
 cp "$ROOT_DIR/Resources/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
 cp "$ICNS_OUT" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
 printf "APPL????" > "$APP_BUNDLE/Contents/PkgInfo"
-chmod +x "$APP_BUNDLE/Contents/MacOS/CleanMacApp"
+chmod +x "$APP_BUNDLE/Contents/MacOS/CleanMacApp" "$APP_BUNDLE/Contents/MacOS/cleanmac"
 
 echo "==> 4. Aplicando firma ad-hoc local..."
 codesign --force --deep --sign - "$APP_BUNDLE"
@@ -48,4 +51,10 @@ echo "==> 5. Instalando en /Applications/$APP_NAME..."
 rm -rf "/Applications/$APP_NAME"
 ditto "$APP_BUNDLE" "/Applications/$APP_NAME"
 
-echo "✅ Listo: /Applications/$APP_NAME instalado y firmado."
+mkdir -p "$HOME/.local/bin"
+ln -sf "/Applications/$APP_NAME/Contents/MacOS/cleanmac" "$HOME/.local/bin/cleanmac"
+if [[ -w "/usr/local/bin" ]]; then
+    ln -sf "/Applications/$APP_NAME/Contents/MacOS/cleanmac" "/usr/local/bin/cleanmac"
+fi
+
+echo "✅ Listo: /Applications/$APP_NAME y CLI cleanmac instalados y firmados."

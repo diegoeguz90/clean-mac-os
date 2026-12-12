@@ -14,6 +14,10 @@ let package = Package(
         .executable(
             name: "CleanMacApp",
             targets: ["CleanMacApp"]
+        ),
+        .executable(
+            name: "cleanmac",
+            targets: ["CleanMacCLI"]
         )
     ],
     targets: [
@@ -25,6 +29,11 @@ let package = Package(
             name: "CleanMacApp",
             dependencies: ["CleanMacCore"],
             path: "Sources/CleanMacApp"
+        ),
+        .executableTarget(
+            name: "CleanMacCLI",
+            dependencies: ["CleanMacCore"],
+            path: "Sources/CleanMacCLI"
         ),
         .testTarget(
             name: "CleanMacCoreTests",

@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import AppKit
 import CleanMacCore
 
 public enum SidebarSection: String, CaseIterable, Identifiable {
@@ -51,6 +52,10 @@ public final class MainViewModel {
     public var cleanPermanently: Bool = false
     public var isCleaning: Bool = false
     public var lastCleanBanner: String?
+    public var lastErrorNeedsPermission: Bool = false
+
+    // Permissions state
+    public var hasFullDiskAccess: Bool = false
 
     // Uninstaller state
     public var installedApps: [URL] = []
@@ -68,6 +73,7 @@ public final class MainViewModel {
     private let cleanerService = CleanerService()
     private let uninstallerService = UninstallerService()
     private let healthService = HealthService()
+    private let permissionService = PermissionService()
     private let soundService: SoundService
 
     public init() {
@@ -85,6 +91,28 @@ public final class MainViewModel {
         self.soundService = SoundService(isEnabled: soundPref)
 
         refreshDiskSpace()
+        refreshPermissions()
+    }
+
+    // MARK: - Permissions
+
+    public func refreshPermissions() {
+        hasFullDiskAccess = permissionService.hasFullDiskAccess()
+        if hasFullDiskAccess {
+            lastErrorNeedsPermission = false
+        }
+    }
+
+    public func openFullDiskAccessSettings() {
+        NSWorkspace.shared.open(PermissionService.fullDiskAccessSettingsURL)
+    }
+
+    public func openAppManagementSettings() {
+        NSWorkspace.shared.open(PermissionService.appManagementSettingsURL)
+    }
+
+    public func revealAppInFinder() {
+        NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
     }
 
     private func persistConfig() {
@@ -193,9 +221,12 @@ public final class MainViewModel {
             self.refreshDiskSpace()
             if result.failures.isEmpty {
                 self.soundService.play(.cleanComplete)
+                self.lastErrorNeedsPermission = false
                 self.lastCleanBanner = "Limpieza completada: \(result.deletedCount) elementos (\(ByteCountFormatter.string(fromByteCount: result.freedBytes, countStyle: .file)) liberados)."
             } else {
                 self.soundService.play(.warning)
+                self.refreshPermissions()
+                self.lastErrorNeedsPermission = result.hadPermissionFailure && !self.hasFullDiskAccess
                 self.lastCleanBanner = "Completado con \(result.failures.count) avisos. Liberados: \(ByteCountFormatter.string(fromByteCount: result.freedBytes, countStyle: .file))."
             }
             self.startScan()
@@ -237,10 +268,17 @@ public final class MainViewModel {
             self.refreshDiskSpace()
             if result.failures.isEmpty {
                 self.soundService.play(.cleanComplete)
+                self.lastErrorNeedsPermission = false
                 self.lastCleanBanner = "Desinstalada \(app.name): \(ByteCountFormatter.string(fromByteCount: result.freedBytes, countStyle: .file)) liberados."
             } else {
                 self.soundService.play(.warning)
-                self.lastCleanBanner = "Desinstalación parcial (\(result.failures.first?.reason ?? "Error"))."
+                self.refreshPermissions()
+                self.lastErrorNeedsPermission = result.hadPermissionFailure && !self.hasFullDiskAccess
+                if self.lastErrorNeedsPermission {
+                    self.lastCleanBanner = "Desinstalación parcial de \(app.name): faltan permisos (Acceso Total al Disco) para eliminar Contenedores."
+                } else {
+                    self.lastCleanBanner = "Desinstalación parcial (\(result.failures.first?.reason ?? "Error"))."
+                }
             }
         }
     }

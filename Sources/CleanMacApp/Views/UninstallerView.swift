@@ -42,14 +42,55 @@ struct UninstallerView: View {
             .padding()
             .frame(minWidth: 240, maxWidth: 320)
 
-            detailPane
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: 0) {
+                if !viewModel.hasFullDiskAccess {
+                    permissionBanner
+                }
+                detailPane
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
         .onAppear {
             if viewModel.installedApps.isEmpty {
                 viewModel.loadInstalledApps()
             }
         }
+    }
+
+    private var permissionBanner: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "lock.shield.fill")
+                .font(.title3)
+                .foregroundStyle(.orange)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Permiso requerido: Acceso Total al Disco")
+                    .font(.callout.bold())
+                Text("macOS protege ~/Library/Containers y datos de otras apps. Sin este permiso la desinstalación puede ser parcial.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button("Mostrar en Finder") {
+                viewModel.revealAppInFinder()
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+
+            Button("Obtener Permiso") {
+                viewModel.openFullDiskAccessSettings()
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+
+            Button("Comprobar") {
+                viewModel.refreshPermissions()
+            }
+            .buttonStyle(.borderless)
+            .controlSize(.small)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.orange.opacity(0.12))
     }
 
     private var dropZone: some View {

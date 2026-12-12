@@ -15,7 +15,8 @@ Aplicación nativa de macOS (Apple Silicon) construida en **Swift 6** y **SwiftU
   - Snapshots locales de Time Machine (`tmutil listlocalsnapshots /`)
 - **Vista APFS:** Espacio usado, disponible y purgable, más desglose por categoría.
 - **Selección granular y Dry Run:** Árbol expandible por categoría, carpeta y archivo con checkboxes y cálculo en tiempo real del espacio a liberar. Las categorías sensibles (`~/Downloads`, `/Applications`, `Application Support`, snapshots) y archivos grandes aparecen **desmarcados por defecto**. Nada se borra sin confirmación explícita (*Dry Run*), enviando a la Papelera por defecto.
-- **Desinstalador limpio:** Selecciona o arrastra una `.app` para detectar sus restos en `~/Library` (`Application Support`, `Caches`, `Preferences`, `Logs`, `LaunchAgents`, `Containers`, `Saved State`) con checkboxes individuales y solicitud de permisos de administrador si pertenece a `root:wheel`.
+- **Desinstalador limpio:** Selecciona o arrastra una `.app` para detectar sus restos en `~/Library` (`Application Support`, `Application Scripts`, `Caches`, `Containers`, `Group Containers`, `Preferences`, `Preferences/ByHost`, `HTTPStorages`, `WebKit`, `Logs`, `LaunchAgents`, `Saved State`) con checkboxes individuales, cierre automático de instancias activas, elevación de privilegios agrupada y flujo guiado para conceder **Acceso Total al Disco** y **Gestión de Aplicaciones**.
+- **CLI Agent-Friendly (`cleanmac`):** Interfaz de línea de comandos con salida estructurada `--json` y modo *Dry Run* por defecto (`status`, `scan`, `clean --confirm`, `apps`, `inspect`, `uninstall --confirm`, `health`) para que agentes de IA puedan apoyarse en CleanMac de forma segura.
 - **Salud del sistema:** Inspector de `LaunchAgents` y `LaunchDaemons` de terceros y acciones rápidas para mantenimiento de Homebrew (`autoremove` + `cleanup`) y cachés `uv`/`npm`.
 
 ## Seguridad
@@ -44,13 +45,28 @@ El script genera `Resources/AppIcon.icns`, compila `CleanMacApp` en modo `releas
 SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk swift test
 ```
 
+### Uso de la CLI para Agentes (`cleanmac`)
+
+El script de compilación instala el binario `cleanmac` dentro de `/Applications/CleanMac.app/Contents/MacOS/cleanmac` y crea un enlace simbólico en `~/.local/bin/cleanmac`:
+
+```bash
+cleanmac status --json
+cleanmac scan --category userCaches --min-age 7 --json
+cleanmac clean --category userCaches --json             # Dry Run (solo vista previa)
+cleanmac clean --category userCaches --confirm --json   # Ejecuta limpieza (Papelera por defecto)
+cleanmac apps --json
+cleanmac inspect "NombreApp" --json
+cleanmac health --json
+```
+
 ## Estructura del proyecto
 
 ```text
 ├── Package.swift
 ├── Sources/
 │   ├── CleanMacCore/      # Modelos, PathGuard y servicios (sin dependencias de UI)
-│   └── CleanMacApp/       # Interfaz SwiftUI y MainViewModel
+│   ├── CleanMacApp/       # Interfaz SwiftUI y MainViewModel
+│   └── CleanMacCLI/       # CLI agent-friendly con salida JSON y Dry Run
 ├── Tests/CleanMacCoreTests/
 ├── Resources/Info.plist
 ├── scripts/

@@ -7,6 +7,49 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            Section("Permisos de macOS") {
+                HStack(spacing: 12) {
+                    Image(systemName: viewModel.hasFullDiskAccess ? "checkmark.shield.fill" : "exclamationmark.shield.fill")
+                        .foregroundStyle(viewModel.hasFullDiskAccess ? .green : .orange)
+                        .font(.title3)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Acceso Total al Disco")
+                            .font(.body.weight(.medium))
+                        Text(viewModel.hasFullDiskAccess
+                             ? "Concedido. CleanMac puede eliminar Contenedores y restos protegidos."
+                             : "Requerido para desinstalar apps por completo (~/Library/Containers).")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if !viewModel.hasFullDiskAccess {
+                        Button("Mostrar en Finder") {
+                            viewModel.revealAppInFinder()
+                        }
+                        Button("Obtener Permiso") {
+                            viewModel.openFullDiskAccessSettings()
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                    Button("Comprobar") {
+                        viewModel.refreshPermissions()
+                    }
+                }
+
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Gestión de Aplicaciones")
+                        Text("Permite a CleanMac mover o eliminar apps en /Applications.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Abrir Ajustes") {
+                        viewModel.openAppManagementSettings()
+                    }
+                }
+            }
+
             Section("Categorías de Escaneo") {
                 ForEach(ScanCategory.allCases) { category in
                     Toggle(isOn: Binding(

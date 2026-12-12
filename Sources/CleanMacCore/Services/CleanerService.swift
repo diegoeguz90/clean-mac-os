@@ -20,11 +20,18 @@ public struct CleanResult: Sendable {
     public let deletedCount: Int
     public let freedBytes: Int64
     public let failures: [(path: String, reason: String)]
+    public let hadPermissionFailure: Bool
 
-    public init(deletedCount: Int, freedBytes: Int64, failures: [(path: String, reason: String)]) {
+    public init(
+        deletedCount: Int,
+        freedBytes: Int64,
+        failures: [(path: String, reason: String)],
+        hadPermissionFailure: Bool = false
+    ) {
         self.deletedCount = deletedCount
         self.freedBytes = freedBytes
         self.failures = failures
+        self.hadPermissionFailure = hadPermissionFailure
     }
 }
 
@@ -49,6 +56,7 @@ public struct CleanerService: Sendable {
         var deletedCount = 0
         var freedBytes: Int64 = 0
         var failures: [(String, String)] = []
+        var hadPermissionFailure = false
         let fm = FileManager.default
 
         for target in targets {
@@ -79,6 +87,9 @@ public struct CleanerService: Sendable {
                 deletedCount += 1
                 freedBytes += target.sizeBytes
             } catch {
+                if PermissionService.isPermissionError(error) {
+                    hadPermissionFailure = true
+                }
                 failures.append((target.path, error.localizedDescription))
             }
         }
@@ -86,7 +97,8 @@ public struct CleanerService: Sendable {
         return CleanResult(
             deletedCount: deletedCount,
             freedBytes: freedBytes,
-            failures: failures
+            failures: failures,
+            hadPermissionFailure: hadPermissionFailure
         )
     }
 

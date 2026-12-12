@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import CleanMacCore
 
 struct ContentView: View {
@@ -26,20 +27,28 @@ struct ContentView: View {
         } detail: {
             VStack(spacing: 0) {
                 if let banner = viewModel.lastCleanBanner {
-                    HStack {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
+                    HStack(spacing: 10) {
+                        Image(systemName: viewModel.lastErrorNeedsPermission ? "exclamationmark.shield.fill" : "checkmark.circle.fill")
+                            .foregroundStyle(viewModel.lastErrorNeedsPermission ? .orange : .green)
                         Text(banner)
                             .font(.callout)
                         Spacer()
+                        if viewModel.lastErrorNeedsPermission {
+                            Button("Obtener Permiso") {
+                                viewModel.openFullDiskAccessSettings()
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+                        }
                         Button("Cerrar") {
                             viewModel.lastCleanBanner = nil
+                            viewModel.lastErrorNeedsPermission = false
                         }
                         .buttonStyle(.borderless)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
-                    .background(.green.opacity(0.1))
+                    .background((viewModel.lastErrorNeedsPermission ? Color.orange : Color.green).opacity(0.12))
                 }
 
                 Group {
@@ -76,6 +85,9 @@ struct ContentView: View {
         }
         .sheet(isPresented: $viewModel.showDryRunSheet) {
             DryRunModalView(viewModel: viewModel)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            viewModel.refreshPermissions()
         }
     }
 }
