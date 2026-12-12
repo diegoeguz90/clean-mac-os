@@ -88,6 +88,9 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             viewModel.refreshPermissions()
+            Task {
+                await NotificationManager.shared.refreshAuthorizationStatus()
+            }
         }
     }
 }

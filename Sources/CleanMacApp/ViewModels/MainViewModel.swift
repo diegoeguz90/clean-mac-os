@@ -159,7 +159,17 @@ public final class MainViewModel {
             self.scanStatusText = results.isEmpty ? "No se encontraron elementos" : "Diagnóstico completado"
             self.refreshDiskSpace()
             self.soundService.play(.scanComplete)
-            if !results.isEmpty {
+            if results.isEmpty {
+                NotificationManager.shared.notify(
+                    title: "Diagnóstico completado",
+                    message: "No se encontraron archivos innecesarios."
+                )
+            } else {
+                let totalFormatted = ByteCountFormatter.string(fromByteCount: self.totalScannedBytes, countStyle: .file)
+                NotificationManager.shared.notify(
+                    title: "Diagnóstico completado",
+                    message: "Se encontraron \(totalFormatted) en \(results.count) categorías."
+                )
                 self.selectedSection = .results
             }
         }
@@ -219,15 +229,24 @@ public final class MainViewModel {
             )
             self.isCleaning = false
             self.refreshDiskSpace()
+            let freedFormatted = ByteCountFormatter.string(fromByteCount: result.freedBytes, countStyle: .file)
             if result.failures.isEmpty {
                 self.soundService.play(.cleanComplete)
                 self.lastErrorNeedsPermission = false
-                self.lastCleanBanner = "Limpieza completada: \(result.deletedCount) elementos (\(ByteCountFormatter.string(fromByteCount: result.freedBytes, countStyle: .file)) liberados)."
+                self.lastCleanBanner = "Limpieza completada: \(result.deletedCount) elementos (\(freedFormatted) liberados)."
+                NotificationManager.shared.notify(
+                    title: "Limpieza completada",
+                    message: "\(result.deletedCount) elementos eliminados (\(freedFormatted) liberados)."
+                )
             } else {
                 self.soundService.play(.warning)
                 self.refreshPermissions()
                 self.lastErrorNeedsPermission = result.hadPermissionFailure && !self.hasFullDiskAccess
-                self.lastCleanBanner = "Completado con \(result.failures.count) avisos. Liberados: \(ByteCountFormatter.string(fromByteCount: result.freedBytes, countStyle: .file))."
+                self.lastCleanBanner = "Completado con \(result.failures.count) avisos. Liberados: \(freedFormatted)."
+                NotificationManager.shared.notify(
+                    title: "Limpieza con avisos",
+                    message: "Completado con \(result.failures.count) avisos. Liberados: \(freedFormatted)."
+                )
             }
             self.startScan()
         }
@@ -266,10 +285,15 @@ public final class MainViewModel {
             self.inspectedApp = nil
             self.loadInstalledApps()
             self.refreshDiskSpace()
+            let freedFormatted = ByteCountFormatter.string(fromByteCount: result.freedBytes, countStyle: .file)
             if result.failures.isEmpty {
                 self.soundService.play(.cleanComplete)
                 self.lastErrorNeedsPermission = false
-                self.lastCleanBanner = "Desinstalada \(app.name): \(ByteCountFormatter.string(fromByteCount: result.freedBytes, countStyle: .file)) liberados."
+                self.lastCleanBanner = "Desinstalada \(app.name): \(freedFormatted) liberados."
+                NotificationManager.shared.notify(
+                    title: "Aplicación desinstalada",
+                    message: "\(app.name) desinstalada (\(freedFormatted) liberados)."
+                )
             } else {
                 self.soundService.play(.warning)
                 self.refreshPermissions()
@@ -279,6 +303,10 @@ public final class MainViewModel {
                 } else {
                     self.lastCleanBanner = "Desinstalación parcial (\(result.failures.first?.reason ?? "Error"))."
                 }
+                NotificationManager.shared.notify(
+                    title: "Desinstalación parcial",
+                    message: "\(app.name): \(result.failures.first?.reason ?? "algunos archivos no pudieron eliminarse.")"
+                )
             }
         }
     }
@@ -298,6 +326,10 @@ public final class MainViewModel {
             self.maintenanceOutput = output
             self.isRunningMaintenance = false
             self.soundService.play(.cleanComplete)
+            NotificationManager.shared.notify(
+                title: "Mantenimiento Homebrew",
+                message: "brew autoremove & cleanup finalizado."
+            )
         }
     }
 
@@ -310,6 +342,10 @@ public final class MainViewModel {
             self.maintenanceOutput = output
             self.isRunningMaintenance = false
             self.soundService.play(.cleanComplete)
+            NotificationManager.shared.notify(
+                title: "Mantenimiento Dev",
+                message: "Limpieza de cachés de desarrollo finalizada."
+            )
         }
     }
 }

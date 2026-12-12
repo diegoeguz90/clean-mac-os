@@ -4,6 +4,7 @@ import CleanMacCore
 
 struct SettingsView: View {
     @Bindable var viewModel: MainViewModel
+    @ObservedObject private var notificationManager = NotificationManager.shared
 
     var body: some View {
         Form {
@@ -76,6 +77,19 @@ struct SettingsView: View {
                 Stepper("Antigüedad mínima: \(viewModel.config.minimumAgeDays) días", value: $viewModel.config.minimumAgeDays, in: 0...365)
                 Stepper("Umbral de archivo grande (desmarcado): \(viewModel.config.largeFileThresholdMB) MB", value: $viewModel.config.largeFileThresholdMB, in: 50...10000, step: 50)
                 Toggle("Efectos de sonido del sistema", isOn: $viewModel.soundEnabled)
+                Toggle("Notificaciones nativas de macOS", isOn: $notificationManager.isSystemNotificationsEnabled)
+                if notificationManager.authorizationStatus == .denied {
+                    HStack {
+                        Text("Permiso de notificaciones denegado en Ajustes del Sistema.")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                        Spacer()
+                        Button("Abrir Ajustes") {
+                            notificationManager.openSystemNotificationSettings()
+                        }
+                        .controlSize(.small)
+                    }
+                }
             }
 
             Section("Rutas Protegidas / Lista de Exclusiones") {

@@ -94,6 +94,7 @@ public struct HealthService: Sendable {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
+        process.environment = Self.makeProcessEnvironment()
 
         let outPipe = Pipe()
         let errPipe = Pipe()
@@ -102,18 +103,53 @@ public struct HealthService: Sendable {
 
         do {
             try process.run()
-            process.waitUntilExit()
             let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
             let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+            process.waitUntilExit()
             let outStr = String(data: outData, encoding: .utf8) ?? ""
             let errStr = String(data: errData, encoding: .utf8) ?? ""
-            let combined = [outStr, errStr]
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty }
-                .joined(separator: "\n")
-            return combined.isEmpty ? "Completado (código \(process.terminationStatus))." : combined
+            return Self.formatCommandOutput(stdout: outStr, stderr: errStr, exitCode: process.terminationStatus)
         } catch {
             return "Error: \(error.localizedDescription)"
         }
+    }
+
+    static func makeProcessEnvironment(base: [String: String] = ProcessInfo.processInfo.environment) -> [String: String] {
+        var env = base
+        let preferredPaths = ["/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin", "/usr/local/sbin"]
+        let existingPaths = (env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin")
+            .split(separator: ":")
+            .map(String.init)
+        var mergedPaths: [String] = []
+        for path in preferredPaths + existingPaths where !path.isEmpty && !mergedPaths.contains(path) {
+            mergedPaths.append(path)
+        }
+        env["PATH"] = mergedPaths.joined(separator: ":")
+
+        // Avoid redundant network/API refreshes during offline or GUI maintenance runs.
+        if env["HOMEBREW_NO_AUTO_UPDATE"] == nil {
+            env["HOMEBREW_NO_AUTO_UPDATE"] = "1"
+        }
+        if env["HOMEBREW_API_AUTO_UPDATE_SECS"] == nil {
+            env["HOMEBREW_API_AUTO_UPDATE_SECS"] = "604800"
+        }
+        return env
+    }
+
+    static func formatCommandOutput(stdout: String, stderr: String, exitCode: Int32) -> String {
+        let combined = [stdout, stderr]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n")
+
+        guard !combined.isEmpty else {
+            return "Completado (código \(exitCode))."
+        }
+
+        if combined.contains("formulae.brew.sh") && (combined.contains("exited with 6") || combined.contains("Could not resolve host")) {
+            return combined + "\n\nNota: No se pudo conectar con formulae.brew.sh (error de DNS/red o firewall bloqueando a CleanMac). Verifica tu conexión a internet o permite las conexiones salientes de CleanMac en tu firewall."
+        }
+
+        return combined
     }
 }

@@ -50,6 +50,7 @@ codesign --verify --verbose=2 "$APP_BUNDLE"
 echo "==> 5. Instalando en /Applications/$APP_NAME..."
 rm -rf "/Applications/$APP_NAME"
 ditto "$APP_BUNDLE" "/Applications/$APP_NAME"
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "/Applications/$APP_NAME" || true
 
 mkdir -p "$HOME/.local/bin"
 ln -sf "/Applications/$APP_NAME/Contents/MacOS/cleanmac" "$HOME/.local/bin/cleanmac"

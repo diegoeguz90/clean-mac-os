@@ -1,8 +1,17 @@
 import SwiftUI
 import AppKit
+import CleanMacCore
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NotificationManager.shared.configure()
+    }
+}
 
 @main
 struct CleanMacApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var viewModel = MainViewModel()
 
     init() {
