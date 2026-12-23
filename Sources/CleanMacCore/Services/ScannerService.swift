@@ -45,11 +45,16 @@ public struct ScannerService: Sendable {
         await withTaskGroup(of: FileNode?.self) { group in
             for category in categories {
                 group.addTask {
-                    await scanCategory(category, config: config)
+                    guard !Task.isCancelled else { return nil }
+                    return await scanCategory(category, config: config)
                 }
             }
 
             for await node in group {
+                if Task.isCancelled {
+                    group.cancelAll()
+                    break
+                }
                 completed += 1
                 if let node, !node.children.isEmpty {
                     results.append(node)
@@ -62,6 +67,7 @@ public struct ScannerService: Sendable {
             }
         }
 
+        if Task.isCancelled { return [] }
         return results.sorted { $0.sizeBytes > $1.sizeBytes }
     }
 
@@ -174,6 +180,7 @@ public struct ScannerService: Sendable {
         var nodes: [FileNode] = []
 
         for entryURL in entries {
+            if Task.isCancelled { return nodes }
             let entryPath = entryURL.path
             guard pathGuard.canScan(path: entryPath, config: config) else { continue }
 
@@ -258,6 +265,7 @@ public struct ScannerService: Sendable {
 
         var total: Int64 = 0
         for case let fileURL as URL in enumerator {
+            if Task.isCancelled { break }
             if !pathGuard.canScan(path: fileURL.path, config: config) {
                 continue
             }

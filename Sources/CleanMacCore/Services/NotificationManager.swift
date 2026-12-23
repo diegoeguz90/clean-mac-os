@@ -5,6 +5,11 @@ import UserNotifications
 import AppKit
 #endif
 
+public enum NotificationPriority: Sendable {
+    case important
+    case routine
+}
+
 @MainActor
 public final class NotificationManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
     public static let shared = NotificationManager()
@@ -58,8 +63,36 @@ public final class NotificationManager: NSObject, ObservableObject, UNUserNotifi
         authorizationStatus = settings.authorizationStatus
     }
 
-    public func notify(title: String, message: String) {
-        guard isBundledApp && isSystemNotificationsEnabled else { return }
+    public func shouldDeliver(
+        priority: NotificationPriority,
+        onlyWhenBackground: Bool = false,
+        isAppActive: Bool? = nil
+    ) -> Bool {
+        guard isSystemNotificationsEnabled, priority == .important else { return false }
+        if onlyWhenBackground {
+            let active: Bool
+            if let isAppActive {
+                active = isAppActive
+            } else {
+                #if canImport(AppKit)
+                active = NSApplication.shared.isActive
+                #else
+                active = false
+                #endif
+            }
+            if active { return false }
+        }
+        return true
+    }
+
+    public func notify(
+        title: String,
+        message: String,
+        priority: NotificationPriority = .important,
+        onlyWhenBackground: Bool = false
+    ) {
+        guard isBundledApp else { return }
+        guard shouldDeliver(priority: priority, onlyWhenBackground: onlyWhenBackground) else { return }
         postSystemNotification(title: title, message: message)
     }
 

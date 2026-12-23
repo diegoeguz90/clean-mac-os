@@ -8,6 +8,7 @@ DerivedData/
 
 # Build & Packaging artifacts
 build/
+dist/
 *.app/
 *.dmg
 *.pkg

@@ -63,21 +63,34 @@ struct SettingsView: View {
                             }
                         }
                     )) {
-                        VStack(alignment: .leading) {
-                            Text(category.displayName)
-                            Text(category.subtitle)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                        HStack(spacing: 8) {
+                            Image(systemName: category.sfSymbol)
+                                .foregroundStyle(CleanMacTheme.categoryColor(category))
+                                .frame(width: 18)
+                            VStack(alignment: .leading) {
+                                Text(category.displayName)
+                                Text(category.subtitle)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
             }
 
-            Section("Criterios y Seguridad") {
+            Section("Criterios y Alertas") {
                 Stepper("Antigüedad mínima: \(viewModel.config.minimumAgeDays) días", value: $viewModel.config.minimumAgeDays, in: 0...365)
                 Stepper("Umbral de archivo grande (desmarcado): \(viewModel.config.largeFileThresholdMB) MB", value: $viewModel.config.largeFileThresholdMB, in: 50...10000, step: 50)
                 Toggle("Efectos de sonido del sistema", isOn: $viewModel.soundEnabled)
-                Toggle("Notificaciones nativas de macOS", isOn: $notificationManager.isSystemNotificationsEnabled)
+                Toggle("Mostrar monitor rápido en la barra de menú", isOn: $viewModel.showMenuBarExtra)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Toggle("Notificaciones nativas (solo eventos importantes)", isOn: $notificationManager.isSystemNotificationsEnabled)
+                    Text("Notifica limpiezas, desinstalaciones, avisos de permisos y escaneos grandes cuando la app está en segundo plano.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 if notificationManager.authorizationStatus == .denied {
                     HStack {
                         Text("Permiso de notificaciones denegado en Ajustes del Sistema.")
@@ -122,7 +135,8 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .navigationTitle("Configuración")
+        .scrollContentBackground(.hidden)
+        .navigationTitle("Ajustes")
     }
 
     private func pickExcludedPath() {
